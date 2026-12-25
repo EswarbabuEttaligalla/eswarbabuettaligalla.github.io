@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Github, Linkedin, Mail, Phone, Sun, Moon, Menu, X, ArrowUpRight, Copy, Check, FileText } from "lucide-react";
+import { Github, Linkedin, Mail, Phone, Sun, Moon, Menu, X, ArrowUpRight, Copy, Check, FileText, Download } from "lucide-react";
 import { projects, metrics, skills, type Project } from "./data";
 
 const nav = [["about", "About"], ["build", "What I Build"], ["projects", "Projects"], ["numbers", "Engineering by the Numbers"], ["skills", "Skills"], ["journey", "Journey"], ["education", "Education"], ["contact", "Contact"]] as const;
@@ -73,6 +73,7 @@ export default function App() {
       </header>
       <aside className={menu ? "sidebar open" : "sidebar"}>
         <div>
+          <img className="profile-photo" src="/profile.jpg" alt="Portrait of Eswar Babu Ettaligalla" width="112" height="123" />
           <h1>Eswar Babu<br />Ettaligalla</h1>
           <p className="role">Software Engineer and AI Developer</p>
           <p className="intro">Building intelligent software systems. Computer Science undergraduate at IIIT Sri City, expected graduation 2027.</p>
@@ -82,7 +83,10 @@ export default function App() {
         </div>
         <div className="side-foot">
           <button className="theme-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />} {theme === "dark" ? "Light" : "Dark"} theme</button>
-          <p className="resume-note"><FileText size={15} /> Resume available on request. A downloadable PDF will be added here once the final version is ready.</p>
+          <div className="resume-actions">
+            <a className="resume-btn" href="/Eswar_Babu_Ettaligalla_Resume.pdf" target="_blank" rel="noopener noreferrer"><FileText size={15} /> View Resume</a>
+            <a className="resume-btn" href="/Eswar_Babu_Ettaligalla_Resume.pdf" download="Eswar_Babu_Ettaligalla_Resume.pdf"><Download size={15} /> Download Resume</a>
+          </div>
           <div className="socials">
             <a href="https://github.com/EswarbabuEttaligalla" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Github /></a>
             <a href="https://www.linkedin.com/in/eswar-babu-ettaligalla-646452384/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin /></a>
