@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Github, Linkedin, Mail, Phone, Sun, Moon, Menu, X, ArrowUpRight, Copy, Check, FileText, Download } from "lucide-react";
 import { projects, metrics, skills, type Project } from "./data";
+import { parseHash, type Route } from "./routing";
 
 const nav = [["about", "About"], ["build", "What I Build"], ["projects", "Projects"], ["numbers", "Engineering by the Numbers"], ["skills", "Skills"], ["journey", "Journey"], ["education", "Education"], ["contact", "Contact"]] as const;
 const legalPages = ["privacy", "terms", "cookies"] as const;
@@ -53,22 +54,50 @@ export default function App() {
   const [theme, toggleTheme] = useTheme();
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [route, setRoute] = useState(location.hash.replace("#/", ""));
-  const [active, setActive] = useState("about");
+  const sectionIds = nav.map(([id]) => id);
+  const [route, setRoute] = useState<Route>(() => parseHash(location.hash, sectionIds, legalPages));
+  const [active, setActive] = useState(route.kind === "home" && route.section ? route.section : "about");
   useEffect(() => {
-    const onHash = () => setRoute(location.hash.replace("#/", ""));
+    const onHash = () => setRoute(parseHash(location.hash, sectionIds, legalPages));
     addEventListener("hashchange", onHash);
+    addEventListener("popstate", onHash);
+    return () => { removeEventListener("hashchange", onHash); removeEventListener("popstate", onHash); };
+    // sectionIds is derived from the constant nav list
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (route.kind !== "home") return;
+    // Scroll to the target section. Needed on first load with a section
+    // hash and when returning from a legal page, where the section was
+    // not in the DOM when the browser processed the anchor.
+    if (route.section) {
+      setActive(route.section);
+      const el = document.getElementById(route.section);
+      if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    } else if (location.hash === "#/") {
+      scrollTo({ top: 0 });
+    }
     const obs = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)), { rootMargin: "-40% 0px -55% 0px" });
     nav.forEach(([id]) => { const el = document.getElementById(id); if (el) obs.observe(el); });
-    return () => { removeEventListener("hashchange", onHash); obs.disconnect(); };
+    return () => obs.disconnect();
   }, [route]);
-  if ((legalPages as readonly string[]).includes(route)) return <Legal page={route} />;
-  if (route && !nav.some(([id]) => id === route)) return (<main className="legal"><h1>Page not found</h1><p>The page you requested does not exist.</p><p><a href="#/">Back to portfolio</a></p></main>);
+  const goToSection = (e: React.MouseEvent, id: string) => {
+    // Let modified clicks (new tab/window) use the real href.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setMenu(false);
+    setActive(id);
+    if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);
+    // Wait a frame so the mobile menu closing does not shift the target.
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  };
+  if (route.kind === "legal") return <Legal page={route.page} />;
+  if (route.kind === "not-found") return (<main className="legal"><h1>Page not found</h1><p>The page you requested does not exist.</p><p><a href="#/">Back to portfolio</a></p></main>);
   const copyEmail = async () => { try { await navigator.clipboard.writeText("eswarbabuettaligalla@gmail.com"); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ } };
   return (
     <div className="layout">
       <header className="mobile-bar">
-        <a href="#about" className="wordmark">Eswar Babu Ettaligalla</a>
+        <a href="#about" className="wordmark" onClick={(e) => goToSection(e, "about")}>Eswar Babu Ettaligalla</a>
         <button aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
       </header>
       <aside className={menu ? "sidebar open" : "sidebar"}>
@@ -78,7 +107,7 @@ export default function App() {
           <p className="role">Software Engineer and AI Developer</p>
           <p className="intro">Building intelligent software systems. Computer Science undergraduate at IIIT Sri City, expected graduation 2027.</p>
           <nav aria-label="Sections">
-            {nav.map(([id, label]) => <a key={id} href={`#${id}`} className={active === id ? "active" : ""} onClick={() => setMenu(false)}>{label}</a>)}
+            {nav.map(([id, label]) => <a key={id} href={`#${id}`} className={active === id ? "active" : ""} aria-current={active === id ? "true" : undefined} onClick={(e) => goToSection(e, id)}>{label}</a>)}
           </nav>
         </div>
         <div className="side-foot">
